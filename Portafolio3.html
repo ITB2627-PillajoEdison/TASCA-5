@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Portafolio de Sistemas y Redes - Modelo 1 Switch & Rack">
+    <title>Portafolio SysAdmin | Modelo 1</title>
+    <style>
+        /* Reset y ajuste estricto a 100vh sin scroll */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-dark: #0a0e14;
+            --grid-color: rgba(0, 240, 255, 0.06);
+            --chassis-bg: #161b22;
+            --chassis-border: #30363d;
+            --accent-cyan: #00f0ff;
+            --accent-green: #00ff66;
+            --text-main: #e6edf3;
+            --text-muted: #8b949e;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        /* Fondo técnico tipo red / centro de datos */
+        body {
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(0, 240, 255, 0.08) 0%, transparent 70%),
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+        }
+
+        /* Wrapper preparado para la animación de zoom */
+        #viewport-wrapper {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.85s cubic-bezier(0.7, 0, 0.2, 1), opacity 0.85s ease;
+            will-change: transform;
+        }
+
+        #viewport-wrapper.zooming {
+            opacity: 0.15;
+        }
+
+        /* HEADER Y BOTONES DE NAVEGACIÓN */
+        header {
+            height: 60px;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(10, 14, 20, 0.85);
+            border-bottom: 1px solid var(--chassis-border);
+            z-index: 20;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: monospace;
+            font-weight: bold;
+            letter-spacing: 1px;
+            color: var(--accent-cyan);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent-green);
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 12px;
+        }
+
+        .nav-btn {
+            display: inline-block;
+            padding: 6px 14px;
+            background: #1f242c;
+            color: var(--text-main);
+            text-decoration: none;
+            border: 1px solid var(--chassis-border);
+            border-radius: 4px;
+            font-size: 0.85rem;
+            transition: all 0.25s ease;
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            background: var(--accent-cyan);
+            color: #000;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        /* ESCENARIO PRINCIPAL CENTRADO */
+        main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .rack-environment {
+            position: relative;
+            width: 100%;
+            max-width: 1100px;
+            height: 520px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 20px;
+        }
+
+        /* SWITCH (Arriba izquierda) */
+        .switch-unit {
+            width: 38%;
+            background: var(--chassis-bg);
+            border: 2px solid var(--chassis-border);
+            border-radius: 6px;
+            padding: 14px;
+            margin-top: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+            z-index: 10;
+        }
+
+        .unit-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--chassis-border);
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+
+        .model-tag {
+            background: #0d1117;
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: var(--accent-cyan);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+        }
+
+        .ports-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .port {
+            width: 48px;
+            height: 42px;
+            background: #090c10;
+            border: 2px solid #2b313a;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            position: relative;
+            transition: all 0.25s ease;
+        }
+
+        .port.connected {
+            border-color: var(--accent-cyan);
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .port.connected:hover {
+            background: rgba(0, 240, 255, 0.2);
+            transform: scale(1.1);
+            box-shadow: 0 0 15px var(--accent-cyan);
+        }
+
+        .port .led {
+            width: 6px;
+            height: 6px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            margin-bottom: 3px;
+            animation: blink 1.4s infinite alternate;
+        }
+
+        @keyframes blink {
+            0% { opacity: 0.3; }
+            100% { opacity: 1; box-shadow: 0 0 6px var(--accent-green); }
+        }
+
+        /* CABLES SVG */
+        .cables-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .cable-group {
+            pointer-events: stroke;
+            cursor: pointer;
+        }
+
+        .cable-shadow {
+            fill: none;
+            stroke: rgba(0, 0, 0, 0.7);
+            stroke-width: 10;
+            stroke-linecap: round;
+        }
+
+        .cable-line {
+            fill: none;
+            stroke-width: 5;
+            stroke-linecap: round;
+            transition: stroke-width 0.2s ease, filter 0.2s ease;
+        }
+
+        .cable-1 {
+            stroke: var(--accent-cyan);
+            filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.6));
+        }
+
+        .cable-2 {
+            stroke: var(--accent-green);
+            filter: drop-shadow(0 0 4px rgba(0, 255, 102, 0.6));
+        }
+
+        .cable-group:hover .cable-line {
+            stroke-width: 8;
+            filter: drop-shadow(0 0 12px #ffffff);
+        }
+
+        /* SERVIDOR / RACK (Derecha) */
+        .server-rack {
+            width: 38%;
+            height: 450px;
+            background: var(--chassis-bg);
+            border: 3px solid var(--chassis-border);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+            z-index: 10;
+        }
+
+        /* PANTALLA DEL RACK */
+        .rack-monitor {
+            position: relative;
+            height: 210px;
+            background: #041218;
+            border: 3px solid #263238;
+            border-radius: 6px;
+            padding: 16px;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            box-shadow: inset 0 0 25px rgba(0, 240, 255, 0.15);
+        }
+
+        .screen-scanlines {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+
+        .terminal-prompt {
+            color: var(--accent-green);
+            font-size: 0.8rem;
+            margin-bottom: 8px;
+        }
+
+        #screen-title {
+            color: var(--accent-cyan);
+            font-size: 1.05rem;
+            margin-bottom: 8px;
+        }
+
+        #screen-desc {
+            color: #b0bec5;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        /* PANEL INFERIOR DEL RACK */
+        .patch-panel {
+            background: #0d1117;
+            border: 1px solid var(--chassis-border);
+            border-radius: 4px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .patch-row {
+            display: flex;
+            justify-content: space-around;
+        }
+
+        .jack {
+            width: 38px;
+            height: 26px;
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .jack.active {
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+            box-shadow: inset 0 0 6px rgba(0, 240, 255, 0.3);
+        }
+
+        /* ASIDE FLOTANTE ABAJO IZQUIERDA */
+        .info-hud {
+            position: absolute;
+            bottom: 25px;
+            left: 20px;
+            background: rgba(22, 27, 34, 0.85);
+            border-left: 3px solid var(--accent-cyan);
+            padding: 10px 16px;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.85rem;
+            max-width: 420px;
+        }
+
+        .info-hud .hint {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            margin-top: 4px;
+        }
+
+        /* FOOTER */
+        footer {
+            height: 45px;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(10, 14, 20, 0.9);
+            border-top: 1px solid var(--chassis-border);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .social-links {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* RESPONSIVE PARA MÓVILES Y TABLETS */
+        @media (max-width: 850px) {
+            html, body {
+                height: auto;
+                overflow-y: auto;
+            }
+            #viewport-wrapper {
+                height: auto;
+                min-height: 100vh;
+            }
+            .rack-environment {
+                flex-direction: column;
+                align-items: center;
+                height: auto;
+                gap: 24px;
+            }
+            .switch-unit, .server-rack {
+                width: 95%;
+                margin-top: 0;
+            }
+            .cables-layer {
+                display: none;
+            }
+            .info-hud {
+                position: static;
+                max-width: 95%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Contenedor general que recibe el efecto de zoom -->
+    <div id="viewport-wrapper">
+        <header>
+            <div class="logo">
+                <span class="status-dot"></span>
+                <span>SYSADMIN // PORTFOLIO</span>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="index.html" class="nav-btn active">Inicio</a></li>
+                    <li><a href="proyectos.html" class="nav-btn">Todos los Proyectos</a></li>
+                    <li><a href="contacto.html" class="nav-btn">Contacto</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <main>
+            <section class="rack-environment" aria-label="Entorno de red interactivo">
+                
+                <!-- EQUIPO 1: SWITCH (Izquierda) -->
+                <article class="switch-unit">
+                    <header class="unit-header">
+                        <h2>CORE-SWITCH 24P</h2>
+                        <span class="model-tag">10GbE SFP+</span>
+                    </header>
+                    <div class="ports-row">
+                        <div class="port empty" title="Puerto 1: Libre"><span>01</span></div>
+                        
+                        <!-- Puerto 2 conectado al Proyecto 1 -->
+                        <a href="proyecto1.html" class="port connected project-link" data-project="1" data-title="Proyecto 01: Infraestructura VLAN & Firewall" data-desc="Despliegue de red segmentada con pfSense y switches gestionables.">
+                            <span class="led"></span>
+                            <span>02</span>
+                        </a>
+
+                        <div class="port empty" title="Puerto 3: Libre"><span>03</span></div>
+                        <div class="port empty" title="Puerto 4: Libre"><span>04</span></div>
+
+                        <!-- Puerto 5 conectado al Proyecto 2 -->
+                        <a href="proyecto2.html" class="port connected project-link" data-project="2" data-title="Proyecto 02: Clúster Docker & Monitorización" data-desc="Automatización de contenedores con Grafana y Prometheus.">
+                            <span class="led"></span>
+                            <span>05</span>
+                        </a>
+                    </div>
+                </article>
+
+                <!-- CABLES DE RED (SVG superpuesto) -->
+                <svg class="cables-layer" viewBox="0 0 1000 500" preserveAspectRatio="none">
+                    <!-- Cable 1: Puerto 2 del Switch al Patch Panel del Server -->
+                    <a href="proyecto1.html" class="cable-group project-link" data-project="1" data-title="Proyecto 01: Infraestructura VLAN & Firewall" data-desc="Despliegue de red segmentada con pfSense y switches gestionables.">
+                        <path class="cable-shadow" d="M 165 160 C 180 390, 620 410, 735 335" />
+                        <path class="cable-line cable-1" d="M 165 160 C 180 390, 620 410, 735 335" />
+                    </a>
+
+                    <!-- Cable 2: Puerto 5 del Switch al Patch Panel del Server -->
+                    <a href="proyecto2.html" class="cable-group project-link" data-project="2" data-title="Proyecto 02: Clúster Docker & Monitorización" data-desc="Automatización de contenedores con Grafana y Prometheus.">
+                        <path class="cable-shadow" d="M 330 160 C 350 320, 560 340, 650 335" />
+                        <path class="cable-line cable-2" d="M 330 160 C 350 320, 560 340, 650 335" />
+                    </a>
+                </svg>
+
+                <!-- EQUIPO 2: SERVER RACK (Derecha) -->
+                <article class="server-rack">
+                    <header class="unit-header">
+                        <h2>MAIN-SERVER RACK 01</h2>
+                        <span class="model-tag">ONLINE</span>
+                    </header>
+
+                    <!-- PANTALLA DEL RACK (Objetivo del Zoom) -->
+                    <div id="rack-screen" class="rack-monitor">
+                        <div class="screen-scanlines"></div>
+                        <div class="screen-content">
+                            <p class="terminal-prompt">root@portfolio:~$ ./status.sh</p>
+                            <h3 id="screen-title">SISTEMA LISTO</h3>
+                            <p id="screen-desc">Selecciona un cable conectado en el Switch para inspeccionar el proyecto en el servidor.</p>
+                        </div>
+                    </div>
+
+                    <!-- PANEL DE PARCHEO INFERIOR -->
+                    <div class="patch-panel">
+                        <div class="patch-row">
+                            <span class="jack active">P1</span>
+                            <span class="jack">P2</span>
+                            <span class="jack active">P3</span>
+                            <span class="jack">P4</span>
+                        </div>
+                        <div class="patch-row">
+                            <span class="jack">P5</span>
+                            <span class="jack">P6</span>
+                            <span class="jack">P7</span>
+                            <span class="jack">P8</span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ASIDE SEMÁNTICO OBLIGATORIO -->
+                <aside class="info-hud">
+                    <p><strong>Alumno:</strong> Tu Nombre | <strong>ASIX / DAW</strong></p>
+                    <p class="hint">Haz clic en los cables iluminados para acceder a los proyectos destacados.</p>
+                </aside>
+
+            </section>
+        </main>
+
+        <footer>
+            <p>&copy; 2026 - Portafolio Personal | Modelo 1: Topología Física</p>
+            <div class="social-links">
+                <a href="https://github.com" target="_blank" class="nav-btn">GitHub</a>
+                <a href="https://linkedin.com" target="_blank" class="nav-btn">LinkedIn</a>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const wrapper = document.getElementById("viewport-wrapper");
+            const rackScreen = document.getElementById("rack-screen");
+            const screenTitle = document.getElementById("screen-title");
+            const screenDesc = document.getElementById("screen-desc");
+            const projectLinks = document.querySelectorAll(".project-link");
+
+            const defaultTitle = "SISTEMA LISTO";
+            const defaultDesc = "Selecciona un cable conectado en el Switch para inspeccionar el proyecto en el servidor.";
+
+            projectLinks.forEach(link => {
+                // Al pasar el ratón por el cable o puerto, actualiza la pantalla del Rack
+                link.addEventListener("mouseenter", () => {
+                    const title = link.getAttribute("data-title");
+                    const desc = link.getAttribute("data-desc");
+                    screenTitle.textContent = title;
+                    screenDesc.textContent = desc;
+                });
+
+                link.addEventListener("mouseleave", () => {
+                    screenTitle.textContent = defaultTitle;
+                    screenDesc.textContent = defaultDesc;
+                });
+
+                // Al hacer clic: animación de zoom directo hacia la pantalla del Rack y redirección
+                link.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    const targetUrl = link.getAttribute("href");
+
+                    // Calculamos el centro exacto de la pantalla del servidor
+                    const screenRect = rackScreen.getBoundingClientRect();
+                    const originX = screenRect.left + screenRect.width / 2;
+                    const originY = screenRect.top + screenRect.height / 2;
+
+                    // Fijamos el origen del zoom en la pantalla del rack
+                    wrapper.style.transformOrigin = `${originX}px ${originY}px`;
+                    wrapper.style.transform = "scale(3.8)";
+                    wrapper.classList.add("zooming");
+
+                    screenTitle.textContent = "CONECTANDO...";
+                    screenDesc.textContent = `Cargando entorno remoto -> ${targetUrl}`;
+
+                    // Esperamos a que termine la transición CSS antes de abrir la página
+                    setTimeout(() => {
+                        window.location.href = targetUrl;
+                    }, 800);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
